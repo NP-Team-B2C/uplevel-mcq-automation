@@ -1,1 +1,4 @@
-videoName,sourceUrl
+mcq_name,topic,genre,question,option_1,explanation_1,option_2,explanation_2,option_3,explanation_3,option_4,explanation_4,correct_answer
+Automation test 2,Python Basics,"Yes, Optional",What is the output of print(2 + 3)?,4,4 is incorrect,5,5 is correct,6,6 is incorrect,7,7 is incorrect,option_2
+Automation test 3,Python Basics,"Yes, Optional",Which keyword is used to define a function in Python?,func,func is incorrect,def,def is correct,class,class is incorrect,function,function is incorrect,option_2
+Automation test 4,Python Basics,"Yes, Optional",Which data type stores True or False in Python?,String,String is incorrect,Integer,Integer is incorrect,Boolean,Boolean is correct,List,List is incorrect,option_3
