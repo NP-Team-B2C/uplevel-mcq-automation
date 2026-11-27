@@ -327,6 +327,30 @@ const csv = require('csv-parser');
 
                 if (i < 4) {
 
+                    // Watch for the popup closing before saving.
+                    // It closes and reopens quickly, so polling
+                    // for "hidden" can miss it; this latches it.
+                    await page.evaluate(() => {
+                        const el = document.querySelector(
+                            '#id_modal_option_editor'
+                        );
+                        window.__optionPopupClosed = false;
+                        const obs = new MutationObserver(() => {
+                            if (
+                                !el.classList.contains('show') ||
+                                getComputedStyle(el).display === 'none'
+                            ) {
+                                window.__optionPopupClosed = true;
+                                obs.disconnect();
+                            }
+                        });
+                        obs.observe(el, {
+                            attributes: true,
+                            attributeFilter: ['class', 'style']
+                        });
+                    });
+
+
                     // Save current option
                     // and open next option popup
                     await page.evaluate(() => {
@@ -335,15 +359,30 @@ const csv = require('csv-parser');
 
 
                     // Wait for current popup to close
-                    await popup.waitFor({
-                        state: 'hidden'
-                    });
+                    await page.waitForFunction(
+                        () => window.__optionPopupClosed === true,
+                        null,
+                        { polling: 200, timeout: 30000 }
+                    );
 
 
                     // Wait for next popup to open
-                    await popup.waitFor({
-                        state: 'visible'
-                    });
+                    await page.waitForFunction(
+                        () => {
+                            const el = document.querySelector(
+                                '#id_modal_option_editor'
+                            );
+                            return el &&
+                                el.classList.contains('show') &&
+                                getComputedStyle(el).display !== 'none';
+                        },
+                        null,
+                        { polling: 200, timeout: 30000 }
+                    );
+
+                    // Let the popup finish its opening animation.
+                    // A save fired mid-animation can leave it stuck open.
+                    await page.waitForTimeout(500);
 
 
                     console.log(
@@ -358,6 +397,12 @@ const csv = require('csv-parser');
 
                     await page.evaluate(() => {
                         saveOption();
+                    });
+
+                    // Wait for the option popup to close,
+                    // otherwise it blocks the main Save button.
+                    await popup.waitFor({
+                        state: 'hidden'
                     });
 
                     console.log(
@@ -518,5 +563,9 @@ const csv = require('csv-parser');
     console.log(
         '========================================\n'
     );
+
+    // End the script (leaves Chrome open) instead of
+    // sitting connected to Chrome after the summary.
+    process.exit(0);
 
 })();
